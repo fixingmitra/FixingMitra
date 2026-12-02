@@ -1,0 +1,135 @@
+:root { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #182235; background: #f4f7fb; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 360px; min-height: 100vh; background: #f4f7fb; color: #182235; }
+button, input { font: inherit; }
+.shell { min-height: 100vh; background: #f4f7fb; }
+.side-nav { position: relative; min-height: 100vh; flex: 0 0 236px !important; max-width: 236px !important; min-width: 236px !important; width: 236px !important; background: #15243a !important; }
+.side-brand { height: 76px; padding: 0 20px; display: flex; align-items: center; gap: 11px; color: #fff; border-bottom: 1px solid rgba(255,255,255,.08); }
+.side-brand .ant-avatar { background: #2764ce; border-radius: 10px; }
+.side-brand b, .side-brand small { display: block; }
+.side-brand b { font-family: Manrope, sans-serif; font-size: 15px; letter-spacing: -.2px; }
+.side-brand small { margin-top: 2px; color: #9cabc0; font-size: 11px; }
+.side-label { padding: 27px 20px 10px; color: #8190a6; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; }
+.nav-item { width: calc(100% - 20px); min-height: 42px; margin: 3px 10px; padding: 0 13px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 8px; background: transparent; color: #afbbcb; cursor: pointer; text-align: left; transition: .18s ease; }
+.nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+.nav-item.selected { background: #263b59; color: #fff; box-shadow: inset 3px 0 #4c8dff; }
+.nav-item .anticon { font-size: 16px; }
+.side-bottom { position: absolute; left: 16px; right: 16px; bottom: 20px; padding: 12px; display: flex; gap: 10px; align-items: center; border: 1px solid rgba(255,255,255,.1); border-radius: 9px; color: #e2eaf5; }
+.side-bottom b, .side-bottom small { display: block; }
+.side-bottom b { font-size: 12px; font-weight: 600; }
+.side-bottom small { margin-top: 2px; color: #8d9bb0; font-size: 10px; }
+.connection-dot { width: 8px; height: 8px; flex: 0 0 8px; display: inline-block; border-radius: 50%; background: #32bf84; box-shadow: 0 0 0 3px rgba(50,191,132,.12); }
+.main-layout { min-width: 0; background: #f4f7fb; }
+.app-header { position: sticky; top: 0; z-index: 10; height: 76px; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 18px; overflow: hidden; line-height: normal; background: rgba(255,255,255,.96); border-bottom: 1px solid #e7ebf1; backdrop-filter: blur(8px); }
+.header-context { min-width: 0; flex-shrink: 1; display: flex; flex-direction: column; gap: 5px; line-height: 1.2; }
+.header-context > * { line-height: 1.2; }
+.header-kicker { color: #7d8999; font-size: 9px; font-weight: 700; letter-spacing: 1.2px; }
+.api-url { overflow: hidden; display: flex; align-items: center; gap: 8px; color: #435168; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.content-area { width: min(1320px, 100%); min-height: calc(100vh - 76px); margin: 0 auto; padding: 28px 32px 20px; overflow-x: hidden; }
+.page-title-row { margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.page-title-row h3 { margin: 0 0 4px !important; font-family: Manrope, sans-serif; letter-spacing: -.6px; }
+.page-title-row > .ant-tag { border-radius: 20px; padding: 4px 11px; }
+.page-alert { margin-bottom: 15px; }
+.busy-line { margin: -6px 0 14px; display: flex; align-items: center; gap: 8px; color: #6c7a8f; font-size: 12px; }
+.page-footer { padding: 28px 4px 0; text-align: center; font-size: 11px; }
+.auth-page { min-height: clamp(480px, calc(100vh - 300px), 660px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 430px); align-items: center; gap: clamp(35px, 8vw, 110px); max-width: 1080px; margin: 0 auto; }
+.auth-intro { max-width: 600px; padding: 20px 0; }
+.auth-intro > .ant-tag { margin-bottom: 20px; border-radius: 20px; padding: 5px 11px; font-size: 10px; font-weight: 700; letter-spacing: .6px; }
+.auth-intro h1 { max-width: 600px; margin: 0 0 14px !important; font-family: Manrope, sans-serif; font-size: clamp(34px, 3.4vw, 44px) !important; line-height: 1.12; letter-spacing: -1.7px; }
+.auth-intro > .ant-typography { max-width: 460px; color: #6b778b; font-size: 15px; line-height: 1.75; }
+.feature-points { margin-top: 28px; display: flex; flex-direction: column; gap: 12px; color: #43516a; font-size: 13px; }
+.feature-points .anticon { margin-right: 9px; color: #249b70; }
+.auth-card { width: 100%; padding: 12px; border: 1px solid #e8edf4; border-radius: 14px; box-shadow: 0 16px 50px rgba(24,43,72,.08); }
+.auth-card .ant-card-body { padding: 24px; }
+.auth-card h4 { margin: 14px 0 6px !important; font-family: Manrope, sans-serif; }
+.auth-card-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 11px; background: #edf4ff; color: #2764ce; font-size: 18px; }
+.auth-actions { margin-top: 12px; display: flex; justify-content: space-between; }
+.role-page { max-width: 1050px; margin: 60px auto; }
+.role-page > .ant-tag { border-radius: 20px; margin-bottom: 13px; }
+.role-page > h3 { margin-bottom: 4px; font-family: Manrope, sans-serif; }
+.role-page > p { margin-bottom: 24px; }
+.role-card { height: 100%; min-height: 245px; border: 1px solid #e5eaf2; border-radius: 12px; transition: .2s ease; }
+.role-card:hover { transform: translateY(-2px); border-color: #a8c5f8; box-shadow: 0 10px 30px rgba(46,91,156,.08); }
+.role-icon { margin-bottom: 16px; background: #edf4ff; color: #2764ce; }
+.role-card h4 { font-family: Manrope, sans-serif; }
+.metric-row { margin-bottom: 16px; }
+.metric-card { height: 100%; border: 1px solid #e8edf3; border-radius: 11px; box-shadow: 0 2px 10px rgba(30,54,88,.025); }
+.metric-card .ant-statistic-title { color: #758197; font-size: 11px; }
+.metric-card .ant-statistic-content { font-family: Manrope, sans-serif; font-size: 20px; font-weight: 700; }
+.metric-card .ant-statistic-content-prefix { margin-right: 9px; font-size: 15px; }
+.content-area .ant-card { border-color: #e7ecf3; border-radius: 11px; box-shadow: 0 2px 11px rgba(30,54,88,.025); }
+.content-area .ant-card-head { min-height: 53px; padding: 0 18px; border-bottom-color: #edf0f5; }
+.content-area .ant-card-head-title { font-family: Manrope, sans-serif; font-size: 13px; font-weight: 700; }
+.content-area .ant-card-body { padding: 18px; }
+.business-card { height: 100%; border-radius: 9px !important; }
+.business-card .ant-card-head { padding: 0 14px; }
+.business-card .ant-card-body { padding: 14px; }
+.business-cover { width: 100%; height: 142px; object-fit: cover; }
+.detail-cover { width: 100%; max-height: 240px; margin-bottom: 16px; border-radius: 8px; object-fit: cover; }
+.listing-thumb .ant-image-img, .table-thumb .ant-image-img { border-radius: 5px; object-fit: cover; }
+.business-card .ant-card-head-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.business-card .ant-divider { margin: 14px 0; }
+.registration-wrap { max-width: 1050px; margin: 0 auto; }
+.registration-heading { margin-bottom: 20px; }
+.registration-heading .ant-tag { border-radius: 20px; }
+.registration-heading h3 { margin: 8px 0 4px !important; font-family: Manrope, sans-serif; }
+.form-section { margin-bottom: 14px; }
+.form-section .ant-card-head { background: #fff; }
+.form-section .ant-form-item { margin-bottom: 14px; }
+.upload-tile { min-height: 135px; margin-bottom: 20px; padding: 16px; display: flex; flex-direction: column; justify-content: center; gap: 11px; border: 1px dashed #bbc8d9; border-radius: 8px; background: #fafcff; }
+.upload-tile > div { display: flex; align-items: center; gap: 8px; color: #30425c; font-size: 12px; font-weight: 600; }
+.upload-tile > div .anticon { color: #3476d3; font-size: 17px; }
+.upload-tile input { max-width: 100%; color: #64748b; font-size: 11px; }
+.upload-tile > .ant-typography { font-size: 10px; }
+.submit-row { padding: 14px 0 2px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.admin-card { box-shadow: none !important; }
+.admin-card .ant-card-body { padding-top: 14px; }
+.flow-card { margin-top: 16px; }
+.flow-card .ant-tag { margin: 3px; padding: 4px 9px; }
+.full-width { width: 100%; }
+.json-view { max-height: 350px; overflow: auto; margin: 0; padding: 12px; border-radius: 8px; background: #111827; color: #d6e2f2; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.workflow-card { margin-bottom: 16px; overflow: hidden; }
+.workflow-card .ant-card-body { padding: 13px 16px !important; }
+.workflow-heading { margin-bottom: 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.workflow-heading .ant-typography-secondary { font-size: 11px; }
+.workflow-heading > .ant-tag { flex-shrink: 0; margin-top: 2px; border-radius: 16px; }
+.workflow-steps { width: 100%; overflow-x: auto; }
+.workflow-steps .ant-steps { min-width: 680px; }
+.workflow-steps .ant-steps-item-title { font-size: 11px !important; }
+.workflow-steps .ant-steps-item-description { font-size: 9px !important; }
+.request-runner { padding-top: 8px; }
+.runner-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.runner-result { margin-top: 22px; }
+.runner-result-head { margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+.request-runner .json-view { max-height: 450px; }
+.form-alert { margin-bottom: 14px; }
+.ant-drawer .ant-table { font-size: 11px; }
+.ant-drawer .ant-table-cell { padding: 8px !important; }
+.ant-modal .ant-descriptions { margin-bottom: 8px; }
+.ant-modal .ant-divider { margin: 17px 0 10px; }
+@media (max-width: 900px) {
+  .side-nav { display: none; }
+  .content-area { padding: 22px 20px 18px; }
+}
+@media (max-width: 650px) {
+  body { min-width: 320px; }
+  .app-header { height: auto; min-height: 66px; padding: 10px 13px; }
+  .header-context { max-width: 45%; }
+  .header-kicker { font-size: 8px; }
+  .api-url { font-size: 10px; }
+  .app-header .ant-btn { padding-inline: 8px; font-size: 11px; }
+  .app-header .ant-tag { display: none; }
+  .content-area { padding: 18px 12px; }
+  .page-title-row { align-items: flex-start; }
+  .page-title-row h3 { font-size: 20px; }
+  .auth-page { min-height: unset; grid-template-columns: 1fr; gap: 14px; margin: 16px auto; }
+  .auth-intro { padding: 14px 3px 0; }
+  .auth-intro h1 { font-size: 32px !important; }
+  .auth-intro > .ant-typography { font-size: 13px; }
+  .feature-points { margin-top: 14px; gap: 8px; font-size: 11px; }
+  .auth-card .ant-card-body { padding: 17px; }
+  .role-page { margin: 24px auto; }
+  .submit-row { align-items: stretch; flex-direction: column; }
+  .submit-row .ant-btn { width: 100%; }
+  .page-footer { line-height: 1.6; }
+}
