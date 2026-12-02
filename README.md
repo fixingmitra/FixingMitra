@@ -1,6 +1,6 @@
-# FixingMitra Backend
+# FixingMitra Backend 
 
-REST API built with Node.js, Express, MongoDB Atlas, and Mongoose. It supports local business discovery and direct customer-to-business contact. It does not process orders, payments, or bookings.
+REST API built with Node.js, Express, MongoDB Atlas, and Mongoose (Mongodb). It supports local business discovery and direct customer-to-business contact. It does not process orders, payments, or bookings.
 
 ## Run locally
 
