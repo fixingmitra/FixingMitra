@@ -1,17 +1,33 @@
 const express = require('express');
 const controller = require('../controllers/adminController');
 const requireAdmin = require('../middleware/adminAuth');
+const bannerController = require('../controllers/adminBannerController');
+const contentController = require('../controllers/adminContentController');
+const { upload } = require('../middleware/upload');
 const router = express.Router();
 
 router.use(requireAdmin);
 router.get('/dashboard', controller.dashboard);
 router.get('/vendors', controller.listVendors);
+router.post('/vendors', upload.fields([{ name: 'profilePhoto', maxCount: 1 }, { name: 'businessLogo', maxCount: 1 }, { name: 'businessCoverImage', maxCount: 1 }]), controller.createVendor);
+router.post('/vendors/:vendorId/listings', upload.array('images', 10), controller.createAdminListing);
 router.get('/users', controller.listUsers);
+router.post('/users', controller.createUser);
+router.get('/listings', controller.listAdminListings);
+router.patch('/listings/:listingId', controller.updateAdminListing);
+router.delete('/listings/:listingId', controller.deleteAdminListing);
+router.get('/leads', controller.listAdminLeads);
 router.get('/reviews', controller.listReviews);
 router.patch('/reviews/:reviewId', controller.updateReview);
 router.get('/categories', controller.listCategories);
-router.post('/categories', controller.createCategory);
+router.post('/categories', upload.single('image'), controller.createCategory);
 router.patch('/categories/:categoryId', controller.updateCategory);
+router.get('/banners', bannerController.list);
+router.post('/banners', upload.single('image'), bannerController.create);
+router.patch('/banners/:bannerId', upload.single('image'), bannerController.update);
+router.delete('/banners/:bannerId', bannerController.remove);
+router.get('/content/:contentType', contentController.getPage);
+router.put('/content/:contentType', contentController.replacePage);
 router.patch('/vendors/:vendorId/verify', controller.verifyVendor);
 router.get('/vendors/:vendorId/documents/:documentType', controller.getVendorDocuments);
 

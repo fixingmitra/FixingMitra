@@ -1,6 +1,7 @@
 const Vendor = require('../models/Vendor');
 const Listing = require('../models/Listing');
 const Lead = require('../models/Lead');
+const Category = require('../models/Category');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { success } = require('../utils/apiResponse');
@@ -32,6 +33,11 @@ exports.register = asyncHandler(async (req, res) => {
   const required = ['fullName','address','area','city','state','pinCode','businessName','mainCategory','businessDescription'];
   const missing = required.filter((field) => !req.body[field]);
   if (missing.length) throw new ApiError(400, 'Required registration fields are missing', 'VALIDATION_ERROR', missing);
+  const selectedCategory = await Category.findOne({ name: String(req.body.mainCategory).trim(), isActive: true });
+  const expectedCategoryType = role === 'shopOwner' ? 'shop' : 'service';
+  if (!selectedCategory || selectedCategory.categoryType !== expectedCategoryType) {
+    throw new ApiError(400, 'Choose an active category created by an admin for this business type', 'VALIDATION_ERROR');
+  }
   const phone = normalizePhone(req.body.mobileNumber || req.user.phone.slice(-10));
   if (phone !== req.user.phone) throw new ApiError(400, 'Vendor phone number must match the logged-in account', 'VALIDATION_ERROR');
   const aadhaar = String(req.body.aadhaarNumber || '').replace(/\D/g, '');
