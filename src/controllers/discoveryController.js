@@ -10,6 +10,7 @@ const { success } = require('../utils/apiResponse');
 const { getPagination, paginationMeta } = require('../utils/pagination');
 const { serializeVendor } = require('../services/vendorSerializer');
 const { serializeListing } = require('../services/fileStorage');
+const { getBusinessFavorite, getUserLocation, findNearbyBusinessCards } = require('../services/nearbyBusinesses');
 
 function locationFilter(query) {
   if (query.latitude === undefined && query.longitude === undefined) return {};
@@ -49,28 +50,23 @@ exports.nearbyBusinesses = asyncHandler(async (req, res) => {
 });
 
 exports.searchBusinesses = asyncHandler(async (req, res) => {
-  if (!req.query.q?.trim()) throw new ApiError(400, 'Search query q is required', 'VALIDATION_ERROR');
-  const { page, limit, skip } = getPagination(req.query);
-  const term = escapeRegex(req.query.q.trim());
-  const filter = { isActive: true, isProfileVerified: true, $or: [
-    { businessName: new RegExp(term, 'i') }, { fullName: new RegExp(term, 'i') },
-    { mainCategory: new RegExp(term, 'i') }, { subCategories: new RegExp(term, 'i') }, { businessDescription: new RegExp(term, 'i') }
-  ] };
-  if (req.query.category) filter.mainCategory = new RegExp(`^${escapeRegex(req.query.category)}$`, 'i');
-  const geo = locationFilter(req.query);
-  Object.assign(filter, geo);
-  const [vendors, total] = await Promise.all([Vendor.find(filter).sort({ averageRating: -1 }).skip(skip).limit(limit), Vendor.countDocuments(filter)]);
-  success(res, { results: vendors.map((vendor) => serializeVendor(vendor)), ...paginationMeta(total, page, limit) });
+  const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  if (!query || query.length > 100) throw new ApiError(400, 'Search query q is required and must be at most 100 characters', 'VALIDATION_ERROR');
+  const address = await getUserLocation(req.user.id);
+  const businesses = await findNearbyBusinessCards({ userId: req.user.id, address, search: query });
+  success(res, { businesses, results: businesses, total: businesses.length, query });
 });
 
 exports.getBusiness = asyncHandler(async (req, res) => {
-  const vendor = await Vendor.findOne({ _id: req.params.vendorId, isActive: true, isProfileVerified: true });
+  if (!mongoose.isValidObjectId(req.params.businessId)) throw new ApiError(400, 'businessId is invalid', 'VALIDATION_ERROR');
+  const vendor = await Vendor.findOne({ _id: req.params.businessId, isActive: true, isProfileVerified: true });
   if (!vendor) throw new ApiError(404, 'Business not found', 'NOT_FOUND');
-  const [listings, reviews] = await Promise.all([
+  const [listings, reviews, isFavorite] = await Promise.all([
     Listing.find({ vendor: vendor.id, isActive: true, isDeleted: false }).sort({ createdAt: -1 }).limit(50),
-    Review.find({ vendor: vendor.id, isVisible: true }).populate('customer', 'name').sort({ createdAt: -1 }).limit(20)
+    Review.find({ vendor: vendor.id, isVisible: true }).populate('customer', 'name').sort({ createdAt: -1 }).limit(20),
+    getBusinessFavorite(req.user?.id, vendor.id)
   ]);
-  success(res, { vendor: serializeVendor(vendor), listings: listings.map(serializeListing), reviews, stats: { totalReviews: vendor.totalReviews, averageRating: vendor.averageRating, profileViews: vendor.profileViews } });
+  success(res, { vendor: serializeVendor(vendor), listings: listings.map(serializeListing), reviews, isFavorite, stats: { totalReviews: vendor.totalReviews, averageRating: vendor.averageRating, profileViews: vendor.profileViews } });
 });
 
 exports.trackView = asyncHandler(async (req, res) => {

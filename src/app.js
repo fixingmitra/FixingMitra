@@ -12,6 +12,7 @@ const businessRoutes = require('./routes/businessRoutes');
 const discoveryRoutes = require('./routes/discoveryRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
+const contentRoutes = require('./routes/contentRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const mediaRoutes = require('./routes/mediaRoutes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
@@ -35,6 +36,7 @@ app.use('/api/v1/businesses', businessRoutes);
 app.use('/api/v1', discoveryRoutes);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/reviews', reviewRoutes);
+app.use('/api/v1/content', contentRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/media', mediaRoutes);
 

@@ -1,10 +1,9 @@
 const Category = require('../models/Category');
-const Vendor = require('../models/Vendor');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { success } = require('../utils/apiResponse');
-const { getPagination, paginationMeta } = require('../utils/pagination');
-const { serializeVendor } = require('../services/vendorSerializer');
+const mongoose = require('mongoose');
+const { getUserLocation, findNearbyBusinessCards } = require('../services/nearbyBusinesses');
 
 exports.list = asyncHandler(async (req, res) => {
   const filter = { isActive: true };
@@ -26,10 +25,10 @@ exports.get = asyncHandler(async (req, res) => {
 });
 
 exports.businesses = asyncHandler(async (req, res) => {
-  const category = await Category.findOne({ $or: [{ _id: req.params.categoryId }, { slug: req.params.categoryId }], isActive: true });
+  if (!mongoose.isValidObjectId(req.params.categoryId)) throw new ApiError(400, 'categoryId is invalid', 'VALIDATION_ERROR');
+  const category = await Category.findOne({ _id: req.params.categoryId, isActive: true });
   if (!category) throw new ApiError(404, 'Category not found', 'NOT_FOUND');
-  const { page, limit, skip } = getPagination(req.query);
-  const filter = { mainCategory: category.name, isActive: true, isProfileVerified: true };
-  const [vendors, total] = await Promise.all([Vendor.find(filter).sort({ averageRating: -1 }).skip(skip).limit(limit), Vendor.countDocuments(filter)]);
-  success(res, { businesses: vendors.map((vendor) => serializeVendor(vendor)), ...paginationMeta(total, page, limit) });
+  const address = await getUserLocation(req.user.id);
+  const businesses = await findNearbyBusinessCards({ userId: req.user.id, address, category: category.name });
+  success(res, { category: { id: String(category._id), image: category.image || null, title: category.name }, businesses, total: businesses.length });
 });
