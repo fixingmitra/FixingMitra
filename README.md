@@ -23,6 +23,8 @@ Important routes include `/auth/*`, `/customer/profile`, `/customer/favorites`, 
 
 See `docs/API.md` for endpoint examples and behavior.
 
+For Render backend and Vercel frontend environment variables, see `docs/DEPLOYMENT.md`.
+
 ## Security notes
 
 - Store secrets only in environment variables. Never commit `.env`.

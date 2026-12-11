@@ -13,6 +13,9 @@ const schema = z.object({
   ACCESS_TOKEN_TTL: z.string().default('15m'), REFRESH_TOKEN_TTL: z.string().default('30d'),
   OTP_TTL_MINUTES: z.coerce.number().positive().default(5), OTP_PROVIDER: z.enum(['mock', 'sms']).default('mock'),
   DEV_OTP_CODE: z.string().regex(/^\d{6}$/).default('123456'), CORS_ORIGINS: z.string().default('*'),
+  SMTP_HOST: z.string().optional(), SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_SECURE: z.enum(['true', 'false']).default('false'), SMTP_USER: z.string().optional(), SMTP_PASS: z.string().optional(),
+  EMAIL_FROM: z.string().optional(),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(5),
   ADMIN_API_KEY: z.string().optional()
 });
