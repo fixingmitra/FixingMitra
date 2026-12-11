@@ -34,12 +34,13 @@ export default function UserPortal({ mode = 'user' }) {
   const [search, setSearch] = useState('');
   const [files, setFiles] = useState({});
   const listingImagesRef = useRef([]);
-  const [authForm] = Form.useForm(); const [addressForm] = Form.useForm(); const [profileForm] = Form.useForm();
+  const [authForm] = Form.useForm(); const [addressForm] = Form.useForm(); const [profileForm] = Form.useForm(); const [emailOtpForm] = Form.useForm();
+  const [emailOtpRequested, setEmailOtpRequested] = useState(false);
   const [vendorForm] = Form.useForm(); const [listingForm] = Form.useForm(); const [reviewForm] = Form.useForm();
   const [toast, holder] = message.useMessage();
 
   const setSession = (payload) => { sessionStorage.setItem(storageKey, payload.accessToken); sessionStorage.setItem(`fm-${mode}-user`, JSON.stringify(payload.user)); setToken(payload.accessToken); setUser(payload.user); };
-  const logout = () => { sessionStorage.removeItem(storageKey); sessionStorage.removeItem(`fm-${mode}-user`); setToken(''); setUser(null); setData({}); setOtpSent(false); };
+  const logout = () => { sessionStorage.removeItem(storageKey); sessionStorage.removeItem(`fm-${mode}-user`); setToken(''); setUser(null); setData({}); setOtpSent(false); setEmailOtpRequested(false); emailOtpForm.resetFields(); setFiles({}); };
   const load = useCallback(async (target = screen, activeToken = token) => {
     if (!activeToken) return;
     setLoading(true); setError('');
@@ -69,7 +70,7 @@ export default function UserPortal({ mode = 'user' }) {
         else result = {};
       }
       setData(old => ({ ...old, [target]: result }));
-      if (target === 'profile' && !vendorMode) profileForm.setFieldsValue(result);
+    if (target === 'profile' && !vendorMode) profileForm.setFieldsValue(result);
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
   }, [token, screen, vendorMode, data.search, profileForm, user?.role]);
@@ -90,6 +91,35 @@ export default function UserPortal({ mode = 'user' }) {
   const mutate = async (path, method, body, successText, isForm = false) => {
     try { const result = await api(path, token, { method, body: body == null ? undefined : isForm ? body : JSON.stringify(body) }); toast.success(successText); await load(screen); return result; }
     catch (e) { toast.error(e.message); return null; }
+  };
+  const saveCustomerProfile = async (values) => {
+    const form = new FormData();
+    ['name', 'email', 'gender', 'dateOfBirth'].forEach((field) => {
+      if (values[field] !== undefined && values[field] !== null) form.append(field, values[field]);
+    });
+    if (files.profilePhoto) form.append('profilePhoto', files.profilePhoto);
+    const previousEmail = String(data.profile?.email || '').trim().toLowerCase();
+    const result = await mutate('/customer/profile', 'PUT', form, 'Profile updated', true);
+    if (result) {
+      setFiles((currentFiles) => ({ ...currentFiles, profilePhoto: null }));
+      if (previousEmail !== String(values.email || '').trim().toLowerCase()) {
+        setEmailOtpRequested(false);
+        emailOtpForm.resetFields();
+      }
+    }
+  };
+  const requestCustomerEmailOtp = async () => {
+    const email = String(data.profile?.email || '').trim();
+    if (!email) { toast.error('Add an email address and save your profile first.'); return; }
+    const result = await mutate('/customer/email-verification/request-otp', 'POST', { email }, 'Verification code sent to your email');
+    if (result) {
+      setEmailOtpRequested(true);
+      emailOtpForm.setFieldsValue({ email, otp: '' });
+    }
+  };
+  const verifyCustomerEmailOtp = async (values) => {
+    const result = await mutate('/customer/email-verification/verify-otp', 'POST', values, 'Email verified successfully');
+    if (result) { setEmailOtpRequested(false); emailOtpForm.resetFields(); }
   };
   const startOtp = async (values) => { try { await api('/auth/login', '', { method: 'POST', body: JSON.stringify({ phone: values.phone, countryCode: '+91' }) }); setPhone(values.phone); setOtpSent(true); toast.success('OTP sent. Mock mode uses the configured development OTP.'); } catch (e) { toast.error(e.message); } };
   const verifyOtp = async (values) => {
@@ -121,7 +151,7 @@ export default function UserPortal({ mode = 'user' }) {
     if (screen.startsWith('category:') || screen === 'search') return <><Title level={3}>{pageTitle}</Title>{loading ? <Skeleton active/> : cards(current.businesses || current.results || [])}</>;
     if (screen === 'addresses') return <><div className="section-head"><div><Title level={3}>Saved addresses</Title><Text type="secondary">Nearby results use your currently active address.</Text></div><Button type="primary" icon={<PlusOutlined/>} onClick={()=>Modal.confirm({title:'Add address', icon:null, content:<Form form={addressForm} layout="vertical"><Form.Item name="fullAddress" label="Full address" rules={[{required:true,min:3}]}><Input.TextArea rows={2} placeholder="House, street, area, Jaipur"/></Form.Item><Row gutter={12}><Col span={12}><Form.Item name="latitude" label="Latitude" rules={[{required:true}]}><InputNumber className="full-width" min={-90} max={90} step={0.000001}/></Form.Item></Col><Col span={12}><Form.Item name="longitude" label="Longitude" rules={[{required:true}]}><InputNumber className="full-width" min={-180} max={180} step={0.000001}/></Form.Item></Col></Row><Button type="primary" onClick={async()=>{try{const values=await addressForm.validateFields();const r=await mutate('/customer/addresses','POST',values,'Address saved');if(r)Modal.destroyAll();}catch{}}}>Save address</Button></Form>, okButtonProps:{style:{display:'none'}}, cancelText:'Close', onCancel:()=>addressForm.resetFields()})}>Add address</Button></div>{(current.addresses||[]).length ? <List className="address-list" dataSource={current.addresses} renderItem={a=><List.Item actions={[a.isActive?<Tag color="green">Active location</Tag>:<Button size="small" onClick={()=>mutate(`/customer/addresses/${a._id}/active`,'PATCH',{},'Active address changed')}>Use this address</Button>,<Button danger size="small" onClick={()=>mutate(`/customer/addresses/${a._id}`,'DELETE',undefined,'Address deleted')}>Delete</Button>]}><List.Item.Meta avatar={<Avatar icon={<EnvironmentOutlined/>}/>} title={a.fullAddress} description={`${a.latitude}, ${a.longitude}`}/></List.Item>}/>:<Empty description="Add your first address to load nearby businesses"/>}</>;
     if (screen === 'favorites') return <><Title level={3}>Saved businesses</Title>{cards((current.favorites||[]).map(x=>x.vendor||x))}</>;
-    if (screen === 'profile') return <Card className="portal-form-card"><Title level={3}>Your profile</Title><Form form={profileForm} layout="vertical" onFinish={v=>mutate('/customer/profile','PUT',v,'Profile updated')}><Form.Item label="Name" name="name"><Input size="large"/></Form.Item><Form.Item label="Email" name="email" rules={[{type:'email'}]}><Input size="large"/></Form.Item><Form.Item label="Phone"><Input size="large" value={user?.phone} disabled/></Form.Item><Button type="primary" htmlType="submit">Save profile</Button></Form></Card>;
+    if (screen === 'profile') return <div className="customer-profile-grid"><Card className="portal-form-card"><Title level={3}>Your profile</Title><Text type="secondary">Update your details and upload a profile photo. Your mobile number is read-only.</Text>{current.profilePhoto&&<ImageBox src={current.profilePhoto} alt="Current profile photo" className="customer-profile-photo"/>}<Form form={profileForm} layout="vertical" onFinish={saveCustomerProfile} className="customer-profile-form"><Form.Item label="Name" name="name"><Input size="large" autoComplete="name"/></Form.Item><Form.Item label="Email" name="email" rules={[{type:'email',message:'Enter a valid email address'}]}><Input size="large" type="email" autoComplete="email"/></Form.Item><Form.Item label="Mobile number"><Input size="large" value={current.phone||user?.phone||''} disabled/></Form.Item><Form.Item label="Gender" name="gender"><Select size="large" allowClear placeholder="Select gender" options={[{label:'Female',value:'Female'},{label:'Male',value:'Male'},{label:'Other',value:'Other'}]}/></Form.Item><Form.Item label="Date of birth" name="dateOfBirth"><Input size="large" type="date"/></Form.Item><Form.Item label="Profile photo"><Upload accept="image/jpeg,image/png,image/webp" maxCount={1} beforeUpload={file=>{setFiles(old=>({...old,profilePhoto:file}));return false;}} onRemove={()=>{setFiles(old=>({...old,profilePhoto:null}));return true;}}><Button icon={<UploadOutlined/>}>Choose image</Button></Upload></Form.Item><Button type="primary" htmlType="submit">Save profile</Button></Form></Card><Card className="portal-form-card email-verification-card"><Title level={3}>Email verification</Title><Alert showIcon type={current.isEmailVerified?'success':'warning'} message={current.isEmailVerified?'Email verified':'Email not verified'} description={current.email?current.email:'Add and save an email address in your profile first.'}/><Button className="email-otp-request" disabled={!current.email||current.isEmailVerified} onClick={requestCustomerEmailOtp}>Send verification code</Button>{emailOtpRequested&&!current.isEmailVerified&&<Form form={emailOtpForm} layout="vertical" onFinish={verifyCustomerEmailOtp} className="email-otp-form"><Form.Item name="email" label="Email address"><Input size="large" disabled/></Form.Item><Form.Item name="otp" label="Verification code" rules={[{required:true,message:'Enter the code from your email'},{pattern:/^\d{6}$/,message:'Enter the 6-digit code'}]}><Input size="large" inputMode="numeric" maxLength={6} placeholder="6-digit code" autoComplete="one-time-code"/></Form.Item><Button type="primary" htmlType="submit">Verify email</Button></Form>}</Card></div>;
     if (screen.startsWith('content:')) return <Card><Title level={3}>{pageTitle}</Title>{(current.sections||[]).length ? <List dataSource={current.sections} renderItem={section=><List.Item><div><Title level={4}>{section.heading}</Title><Paragraph>{section.description}</Paragraph></div></List.Item>}/> : <Empty description="Content has not been configured by Admin"/>}</Card>;
     return <Empty/>;
   };

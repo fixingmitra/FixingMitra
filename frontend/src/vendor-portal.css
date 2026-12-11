@@ -2,3 +2,10 @@
 .portal-form-card input[placeholder="Or type category"]{display:none!important}
 .portal-form-card .ant-select-selection-placeholder{font-size:0!important}
 .portal-form-card .ant-select-selection-placeholder::after{content:"Select an admin category";font-size:14px}
+
+.customer-profile-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:20px;align-items:start}
+.customer-profile-photo{width:112px;height:112px;object-fit:cover;border-radius:50%;margin:18px 0 4px;border:3px solid #e8eef8}
+.email-verification-card .ant-alert{margin:18px 0}
+.email-otp-request{margin-bottom:18px}
+.email-otp-form{border-top:1px solid #edf0f5;padding-top:18px}
+@media(max-width:760px){.customer-profile-grid{grid-template-columns:1fr}}
