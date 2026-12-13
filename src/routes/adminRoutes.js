@@ -3,6 +3,7 @@ const controller = require('../controllers/adminController');
 const requireAdmin = require('../middleware/adminAuth');
 const bannerController = require('../controllers/adminBannerController');
 const contentController = require('../controllers/adminContentController');
+const jobPostTypeController = require('../controllers/adminJobPostTypeController');
 const { upload } = require('../middleware/upload');
 const router = express.Router();
 
@@ -22,6 +23,10 @@ router.patch('/reviews/:reviewId', controller.updateReview);
 router.get('/categories', controller.listCategories);
 router.post('/categories', upload.single('image'), controller.createCategory);
 router.patch('/categories/:categoryId', controller.updateCategory);
+router.get('/job-post-types', jobPostTypeController.list);
+router.post('/job-post-types', jobPostTypeController.create);
+router.patch('/job-post-types/:postTypeId', jobPostTypeController.update);
+router.delete('/job-post-types/:postTypeId', jobPostTypeController.remove);
 router.get('/banners', bannerController.list);
 router.post('/banners', upload.single('image'), bannerController.create);
 router.patch('/banners/:bannerId', upload.single('image'), bannerController.update);

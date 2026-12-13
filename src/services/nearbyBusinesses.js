@@ -96,7 +96,7 @@ function toBusinessCard(vendor, { latitude, longitude, favoriteIds, now }) {
   };
 }
 
-async function findNearbyBusinessCards({ userId, address, category, search }) {
+async function findNearbyVendors({ address, category, search }) {
   const { latitude, longitude } = address;
   const filter = {
     isActive: true,
@@ -113,7 +113,12 @@ async function findNearbyBusinessCards({ userId, address, category, search }) {
     const term = new RegExp(escapeRegex(search), 'i');
     filter.$or = [{ businessName: term }, { mainCategory: term }, { subCategories: term }];
   }
-  const vendors = await Vendor.find(filter);
+  return Vendor.find(filter);
+}
+
+async function findNearbyBusinessCards({ userId, address, category, search }) {
+  const { latitude, longitude } = address;
+  const vendors = await findNearbyVendors({ address, category, search });
   const ids = vendors.map((vendor) => vendor._id);
   const favorites = await Favorite.find({ customer: userId, vendor: { $in: ids } }).select('vendor').lean();
   const favoriteIds = new Set(favorites.map((item) => String(item.vendor)));
@@ -128,4 +133,4 @@ async function getBusinessFavorite(userId, vendorId) {
 
 function escapeRegex(value) { return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
-module.exports = { getUserLocation, findNearbyBusinessCards, getBusinessFavorite };
+module.exports = { getUserLocation, findNearbyVendors, findNearbyBusinessCards, getBusinessFavorite };
