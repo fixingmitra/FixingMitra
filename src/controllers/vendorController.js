@@ -26,6 +26,15 @@ function readBoolean(value, fallback = false) {
   return value === true || value === 'true' || value === '1';
 }
 
+function readLocation(body) {
+  if (body.latitude === undefined && body.longitude === undefined) return null;
+  if (body.latitude === undefined || body.longitude === undefined) throw new ApiError(400, 'latitude and longitude must be provided together', 'VALIDATION_ERROR');
+  const latitude = Number(body.latitude);
+  const longitude = Number(body.longitude);
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) throw new ApiError(400, 'latitude or longitude is invalid', 'VALIDATION_ERROR');
+  return { type: 'Point', coordinates: [longitude, latitude] };
+}
+
 exports.register = asyncHandler(async (req, res) => {
   const role = req.body.role || req.user.role;
   if (!['serviceProvider', 'shopOwner'].includes(role) || req.user.role !== role) throw new ApiError(400, 'Select the matching vendor role before registration', 'VALIDATION_ERROR');
@@ -95,7 +104,9 @@ exports.getProfile = asyncHandler(async (req, res) => {
 exports.updateProfile = asyncHandler(async (req, res) => {
   const vendor = await Vendor.findOne({ user: req.user.id });
   if (!vendor) throw new ApiError(404, 'Vendor profile not found', 'NOT_FOUND');
+  const location = readLocation(req.body);
   for (const field of listFields) if (req.body[field] !== undefined) vendor[field] = req.body[field];
+  if (location) vendor.location = location;
   for (const field of ['subCategories','workingDays','languagesSpoken','servicesOffered','serviceAreas','weeklyHolidays','deliveryAreas']) if (req.body[field] !== undefined) vendor[field] = readArray(req.body[field]);
   const newFiles = [];
   const oldFiles = [];
