@@ -29,7 +29,7 @@ function CustomerJobDetails({ job, onClose, contacts }) {
       <Descriptions.Item label="Salary">{job.salaryRange || 'Discuss with employer'}</Descriptions.Item>
       <Descriptions.Item label="Valid until">{job.validTill ? new Date(job.validTill).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'}</Descriptions.Item>
       <Descriptions.Item label="Mobile">{job.vendorMobileNumber || '—'}</Descriptions.Item>
-      <Descriptions.Item label="WhatsApp">{job.whatsappNumber || job.vendorMobileNumber || '—'}</Descriptions.Item>
+      <Descriptions.Item label="WhatsApp">{job.whatsappNumber || '—'}</Descriptions.Item>
       {job.email && <Descriptions.Item label="Email">{job.email}</Descriptions.Item>}
     </Descriptions>
     <Title level={5}>About this role</Title><Paragraph className="customer-job-full-description">{job.description}</Paragraph>
@@ -42,10 +42,15 @@ function VendorJobEditor({ open, onClose, onSave, form, postTypes, job, image, s
   return <Modal open={open} title={job ? 'Update job post' : 'Create a job post'} width={720} okText={job ? 'Save changes' : 'Publish job'} confirmLoading={loading} onOk={() => form.submit()} onCancel={onClose} destroyOnClose>
     <Alert className="job-editor-note" type="info" showIcon message="Fields marked required must be complete. Jobs need an active post type, future validity date, and one image to publish." />
     {job?.image && !image && <ImageBox src={job.image} alt={job.postName} className="vendor-job-current-image" />}
-    <Form form={form} layout="vertical" onFinish={onSave} initialValues={{ salaryCurrency: 'INR', isActive: true }}>
+    <Form form={form} layout="vertical" onFinish={onSave} initialValues={{ salaryCurrency: 'INR', isActive: true, vendorMobileNumber: '', whatsappNumber: '', email: '' }}>
       <Form.Item name="postName" label="Job title" rules={[{ required: true, whitespace: true, max: 120 }]}><Input size="large" maxLength={120} placeholder="e.g. Electrician, shop assistant" /></Form.Item>
       <Form.Item name="description" label="Job description" rules={[{ required: true, whitespace: true, max: 5000 }]}><Input.TextArea rows={5} maxLength={5000} showCount placeholder="Describe responsibilities, skills, and experience" /></Form.Item>
       <Form.Item name="postType" label="Post type" rules={[{ required: true, message: 'Select an active post type' }]}><Select size="large" showSearch optionFilterProp="label" placeholder="Select post type" options={postTypes.map(type => ({ value: type._id, label: type.name }))} /></Form.Item>
+      <Row gutter={12}>
+        <Col xs={24} md={8}><Form.Item name="vendorMobileNumber" label="Job contact mobile"><Input size="large" type="tel" autoComplete="tel" placeholder="Optional" /></Form.Item></Col>
+        <Col xs={24} md={8}><Form.Item name="whatsappNumber" label="WhatsApp number"><Input size="large" type="tel" autoComplete="tel" placeholder="Optional" /></Form.Item></Col>
+        <Col xs={24} md={8}><Form.Item name="email" label="Job contact email" rules={[{ type: 'email', message: 'Enter a valid email address' }]}><Input size="large" type="email" autoComplete="email" placeholder="Optional" /></Form.Item></Col>
+      </Row>
       <Row gutter={12}>
         <Col xs={24} sm={8}><Form.Item name="salaryMin" label="Minimum salary" dependencies={['salaryMax']} rules={[{ type: 'number', min: 0, message: 'Salary cannot be negative' }, { validator: (_, value) => value != null && form.getFieldValue('salaryMax') != null && value > form.getFieldValue('salaryMax') ? Promise.reject(new Error('Minimum cannot exceed maximum')) : Promise.resolve() }]}><InputNumber className="full-width" min={0} precision={0} placeholder="Optional" /></Form.Item></Col>
         <Col xs={24} sm={8}><Form.Item name="salaryMax" label="Maximum salary" dependencies={['salaryMin']} rules={[{ type: 'number', min: 0, message: 'Salary cannot be negative' }, { validator: (_, value) => value != null && form.getFieldValue('salaryMin') != null && value < form.getFieldValue('salaryMin') ? Promise.reject(new Error('Maximum must be at least minimum')) : Promise.resolve() }]}><InputNumber className="full-width" min={0} precision={0} placeholder="Optional" /></Form.Item></Col>
@@ -81,6 +86,7 @@ export default function UserPortal({ mode = 'user' }) {
   const listingImagesRef = useRef([]);
   const [authForm] = Form.useForm(); const [addressForm] = Form.useForm(); const [profileForm] = Form.useForm(); const [emailOtpForm] = Form.useForm();
   const [emailOtpRequested, setEmailOtpRequested] = useState(false);
+  const [emailOtpLoading, setEmailOtpLoading] = useState(false);
   const [vendorForm] = Form.useForm(); const [listingForm] = Form.useForm(); const [reviewForm] = Form.useForm(); const [jobForm] = Form.useForm();
   const [toast, holder] = message.useMessage();
 
@@ -167,17 +173,27 @@ export default function UserPortal({ mode = 'user' }) {
     }
   };
   const requestCustomerEmailOtp = async () => {
-    const email = String(data.profile?.email || '').trim();
+    const email = String(data.profile?.email || '').trim().toLowerCase();
     if (!email) { toast.error('Add an email address and save your profile first.'); return; }
-    const result = await mutate('/customer/email-verification/request-otp', 'POST', { email }, 'Verification code sent to your email');
-    if (result) {
+    setEmailOtpLoading(true);
+    try {
+      const result = await api('/customer/email-verification/request-otp', token, { method: 'POST', body: JSON.stringify({ email }) });
       setEmailOtpRequested(true);
       emailOtpForm.setFieldsValue({ email, otp: '' });
-    }
+      toast.success(result.message || 'Verification code sent to your email');
+    } catch (e) { toast.error(e.message); }
+    finally { setEmailOtpLoading(false); }
   };
   const verifyCustomerEmailOtp = async (values) => {
-    const result = await mutate('/customer/email-verification/verify-otp', 'POST', values, 'Email verified successfully');
-    if (result) { setEmailOtpRequested(false); emailOtpForm.resetFields(); }
+    setEmailOtpLoading(true);
+    try {
+      const result = await api('/customer/email-verification/verify-otp', token, { method: 'POST', body: JSON.stringify({ ...values, email: String(values.email || '').trim().toLowerCase() }) });
+      setEmailOtpRequested(false);
+      emailOtpForm.resetFields();
+      setData(old => ({ ...old, profile: { ...old.profile, email: result.email || values.email, isEmailVerified: true } }));
+      toast.success(result.message || 'Email verified successfully');
+    } catch (e) { toast.error(e.message); }
+    finally { setEmailOtpLoading(false); }
   };
   const startOtp = async (values) => { try { await api('/auth/login', '', { method: 'POST', body: JSON.stringify({ phone: values.phone, countryCode: '+91' }) }); setPhone(values.phone); setOtpSent(true); toast.success('OTP sent. Mock mode uses the configured development OTP.'); } catch (e) { toast.error(e.message); } };
   const verifyOtp = async (values) => {
@@ -197,14 +213,18 @@ export default function UserPortal({ mode = 'user' }) {
   const openJobForm = (job = null) => {
     setEditingJob(job); setJobImage(null);
     jobForm.resetFields();
-    if (job) jobForm.setFieldsValue({ ...job, postType: job.postType?._id || job.postType, validTill: String(job.validTill || job.validUntil || '').slice(0, 10), isActive: job.isActive !== false });
-    else jobForm.setFieldsValue({ salaryCurrency: 'INR', isActive: true });
+    if (job) jobForm.setFieldsValue({ ...job, vendorMobileNumber: job.vendorMobileNumber ?? '', whatsappNumber: job.whatsappNumber ?? '', email: job.email ?? '', postType: job.postType?._id || job.postType, validTill: String(job.validTill || job.validUntil || '').slice(0, 10), isActive: job.isActive !== false });
+    else jobForm.setFieldsValue({ salaryCurrency: 'INR', isActive: true, vendorMobileNumber: '', whatsappNumber: '', email: '' });
     setJobModal(true);
   };
   const saveJob = async (values) => {
     if (!editingJob && !jobImage) { toast.error('A job image is required'); return; }
     const form = new FormData();
-    Object.entries(values).forEach(([key, value]) => { if (value !== undefined && value !== null && value !== '') form.append(key, String(value)); });
+    const jobContactFields = new Set(['vendorMobileNumber', 'whatsappNumber', 'email']);
+    Object.entries(values).forEach(([key, value]) => {
+      if (jobContactFields.has(key)) form.append(key, value == null ? '' : String(value));
+      else if (value !== undefined && value !== null && value !== '') form.append(key, String(value));
+    });
     if (jobImage) form.append('image', jobImage);
     try {
       await api(editingJob ? `/vendor/jobs/${editingJob._id}` : '/vendor/jobs', token, { method: editingJob ? 'PUT' : 'POST', body: form });
@@ -213,7 +233,7 @@ export default function UserPortal({ mode = 'user' }) {
   };
   const jobContacts = (job) => {
     const phoneNumber = String(job?.vendorMobileNumber || '').replace(/\D/g, '');
-    const whatsappNumber = String(job?.whatsappNumber || job?.vendorMobileNumber || '').replace(/\D/g, '');
+    const whatsappNumber = String(job?.whatsappNumber || '').replace(/\D/g, '');
     return <Space wrap>{phoneNumber && <Button type="primary" href={`tel:${phoneNumber}`}>Call employer</Button>}{whatsappNumber && <Button href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer">WhatsApp</Button>}{job?.email && <Button href={`mailto:${job.email}`}>Email</Button>}</Space>;
   };
 
@@ -239,7 +259,7 @@ export default function UserPortal({ mode = 'user' }) {
     if (screen.startsWith('category:') || screen === 'search') return <><Title level={3}>{pageTitle}</Title>{loading ? <Skeleton active/> : cards(current.businesses || current.results || [])}</>;
     if (screen === 'addresses') return <><div className="section-head"><div><Title level={3}>Saved addresses</Title><Text type="secondary">Nearby results use your currently active address.</Text></div><Button type="primary" icon={<PlusOutlined/>} onClick={()=>Modal.confirm({title:'Add address', icon:null, content:<Form form={addressForm} layout="vertical"><Form.Item name="fullAddress" label="Full address" rules={[{required:true,min:3}]}><Input.TextArea rows={2} placeholder="House, street, area, Jaipur"/></Form.Item><Row gutter={12}><Col span={12}><Form.Item name="latitude" label="Latitude" rules={[{required:true}]}><InputNumber className="full-width" min={-90} max={90} step={0.000001}/></Form.Item></Col><Col span={12}><Form.Item name="longitude" label="Longitude" rules={[{required:true}]}><InputNumber className="full-width" min={-180} max={180} step={0.000001}/></Form.Item></Col></Row><Button type="primary" onClick={async()=>{try{const values=await addressForm.validateFields();const r=await mutate('/customer/addresses','POST',values,'Address saved');if(r)Modal.destroyAll();}catch{}}}>Save address</Button></Form>, okButtonProps:{style:{display:'none'}}, cancelText:'Close', onCancel:()=>addressForm.resetFields()})}>Add address</Button></div>{(current.addresses||[]).length ? <List className="address-list" dataSource={current.addresses} renderItem={a=><List.Item actions={[a.isActive?<Tag color="green">Active location</Tag>:<Button size="small" onClick={()=>mutate(`/customer/addresses/${a._id}/active`,'PATCH',{},'Active address changed')}>Use this address</Button>,<Button danger size="small" onClick={()=>mutate(`/customer/addresses/${a._id}`,'DELETE',undefined,'Address deleted')}>Delete</Button>]}><List.Item.Meta avatar={<Avatar icon={<EnvironmentOutlined/>}/>} title={a.fullAddress} description={`${a.latitude}, ${a.longitude}`}/></List.Item>}/>:<Empty description="Add your first address to load nearby businesses"/>}</>;
     if (screen === 'favorites') return <><Title level={3}>Saved businesses</Title>{cards((current.favorites||[]).map(x=>x.vendor||x))}</>;
-    if (screen === 'profile') return <div className="customer-profile-grid"><Card className="portal-form-card"><Title level={3}>Your profile</Title><Text type="secondary">Update your details and upload a profile photo. Your mobile number is read-only.</Text>{current.profilePhoto&&<ImageBox src={current.profilePhoto} alt="Current profile photo" className="customer-profile-photo"/>}<Form form={profileForm} layout="vertical" onFinish={saveCustomerProfile} className="customer-profile-form"><Form.Item label="Name" name="name"><Input size="large" autoComplete="name"/></Form.Item><Form.Item label="Email" name="email" rules={[{type:'email',message:'Enter a valid email address'}]}><Input size="large" type="email" autoComplete="email"/></Form.Item><Form.Item label="Mobile number"><Input size="large" value={current.phone||user?.phone||''} disabled/></Form.Item><Form.Item label="Gender" name="gender"><Select size="large" allowClear placeholder="Select gender" options={[{label:'Female',value:'Female'},{label:'Male',value:'Male'},{label:'Other',value:'Other'}]}/></Form.Item><Form.Item label="Date of birth" name="dateOfBirth"><Input size="large" type="date"/></Form.Item><Form.Item label="Profile photo"><Upload accept="image/jpeg,image/png,image/webp" maxCount={1} beforeUpload={file=>{setFiles(old=>({...old,profilePhoto:file}));return false;}} onRemove={()=>{setFiles(old=>({...old,profilePhoto:null}));return true;}}><Button icon={<UploadOutlined/>}>Choose image</Button></Upload></Form.Item><Button type="primary" htmlType="submit">Save profile</Button></Form></Card><Card className="portal-form-card email-verification-card"><Title level={3}>Email verification</Title><Alert showIcon type={current.isEmailVerified?'success':'warning'} message={current.isEmailVerified?'Email verified':'Email not verified'} description={current.email?current.email:'Add and save an email address in your profile first.'}/><Button className="email-otp-request" disabled={!current.email||current.isEmailVerified} onClick={requestCustomerEmailOtp}>Send verification code</Button>{emailOtpRequested&&!current.isEmailVerified&&<Form form={emailOtpForm} layout="vertical" onFinish={verifyCustomerEmailOtp} className="email-otp-form"><Form.Item name="email" label="Email address"><Input size="large" disabled/></Form.Item><Form.Item name="otp" label="Verification code" rules={[{required:true,message:'Enter the code from your email'},{pattern:/^\d{6}$/,message:'Enter the 6-digit code'}]}><Input size="large" inputMode="numeric" maxLength={6} placeholder="6-digit code" autoComplete="one-time-code"/></Form.Item><Button type="primary" htmlType="submit">Verify email</Button></Form>}</Card></div>;
+    if (screen === 'profile') return <div className="customer-profile-grid"><Card className="portal-form-card"><Title level={3}>Your profile</Title><Text type="secondary">Update your details and upload a profile photo. Your mobile number is read-only.</Text>{current.profilePhoto&&<ImageBox src={current.profilePhoto} alt="Current profile photo" className="customer-profile-photo"/>}<Form form={profileForm} layout="vertical" onFinish={saveCustomerProfile} className="customer-profile-form"><Form.Item label="Name" name="name"><Input size="large" autoComplete="name"/></Form.Item><Form.Item label="Email" name="email" rules={[{type:'email',message:'Enter a valid email address'}]}><Input size="large" type="email" autoComplete="email"/></Form.Item><Form.Item label="Mobile number"><Input size="large" value={current.phone||user?.phone||''} disabled/></Form.Item><Form.Item label="Gender" name="gender"><Select size="large" allowClear placeholder="Select gender" options={[{label:'Female',value:'Female'},{label:'Male',value:'Male'},{label:'Other',value:'Other'}]}/></Form.Item><Form.Item label="Date of birth" name="dateOfBirth"><Input size="large" type="date"/></Form.Item><Form.Item label="Profile photo"><Upload accept="image/jpeg,image/png,image/webp" maxCount={1} beforeUpload={file=>{setFiles(old=>({...old,profilePhoto:file}));return false;}} onRemove={()=>{setFiles(old=>({...old,profilePhoto:null}));return true;}}><Button icon={<UploadOutlined/>}>Choose image</Button></Upload></Form.Item><Button type="primary" htmlType="submit">Save profile</Button></Form></Card><Card className="portal-form-card email-verification-card"><Title level={3}>Email verification</Title><Alert showIcon type={current.isEmailVerified?'success':'warning'} message={current.isEmailVerified?'Email verified':'Email not verified'} description={current.email?current.email:'Add and save an email address in your profile first.'}/><Button className="email-otp-request" disabled={!current.email||current.isEmailVerified} loading={emailOtpLoading} onClick={requestCustomerEmailOtp}>Send verification code</Button>{emailOtpRequested&&!current.isEmailVerified&&<Form form={emailOtpForm} layout="vertical" onFinish={verifyCustomerEmailOtp} className="email-otp-form"><Form.Item name="email" label="Email address"><Input size="large" disabled/></Form.Item><Form.Item name="otp" label="Verification code" rules={[{required:true,message:'Enter the code from your email'},{pattern:/^\d{6}$/,message:'Enter the 6-digit code'}]}><Input size="large" inputMode="numeric" maxLength={6} placeholder="6-digit code" autoComplete="one-time-code"/></Form.Item><Button type="primary" htmlType="submit" loading={emailOtpLoading}>Verify email</Button></Form>}</Card></div>;
     if (screen.startsWith('content:')) return <Card><Title level={3}>{pageTitle}</Title>{(current.sections||[]).length ? <List dataSource={current.sections} renderItem={section=><List.Item><div><Title level={4}>{section.heading}</Title><Paragraph>{section.description}</Paragraph></div></List.Item>}/> : <Empty description="Content has not been configured by Admin"/>}</Card>;
     return <Empty/>;
   };

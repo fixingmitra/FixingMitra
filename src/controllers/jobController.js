@@ -47,6 +47,10 @@ function validateJobId(jobId) {
   if (!mongoose.isValidObjectId(jobId)) throw new ApiError(400, 'jobId is invalid', 'VALIDATION_ERROR');
 }
 
+function readJobContact(value) {
+  return typeof value === 'string' ? value : '';
+}
+
 exports.listPostTypes = asyncHandler(async (_req, res) => {
   const postTypes = await JobPostType.find({ isActive: true }).sort({ name: 1 });
   success(res, { postTypes });
@@ -90,9 +94,9 @@ exports.createJob = asyncHandler(async (req, res) => {
     const job = await Job.create({
       vendor: vendor.id, postName, description, vendorBusinessName: vendor.businessName,
       salaryMin, salaryMax, salaryCurrency: String(req.body.salaryCurrency || 'INR').trim().toUpperCase(), postType: postType.id,
-      vendorMobileNumber: vendor.mobileNumber || vendor.user?.phone || req.user.phone,
-      whatsappNumber: vendor.whatsappNumber || vendor.mobileNumber || req.user.phone,
-      email: vendor.email || undefined, image: image || null, validTill: validUntil, validUntil,
+      vendorMobileNumber: readJobContact(req.body.vendorMobileNumber),
+      whatsappNumber: readJobContact(req.body.whatsappNumber),
+      email: readJobContact(req.body.email), image: image || null, validTill: validUntil, validUntil,
       isActive: readBoolean(req.body.isActive, true), isFavorite: readBoolean(req.body.isFavorite, false)
     });
     await job.populate('postType', 'name slug');
@@ -114,6 +118,9 @@ exports.updateJob = asyncHandler(async (req, res) => {
       if (!value) throw new ApiError(400, `${field} cannot be empty`, 'VALIDATION_ERROR');
       job[field] = value;
     }
+  }
+  for (const field of ['vendorMobileNumber', 'whatsappNumber', 'email']) {
+    if (req.body[field] !== undefined) job[field] = readJobContact(req.body[field]);
   }
   if (req.body.postType !== undefined) {
     if (!mongoose.isValidObjectId(req.body.postType)) throw new ApiError(400, 'postType is invalid', 'VALIDATION_ERROR');

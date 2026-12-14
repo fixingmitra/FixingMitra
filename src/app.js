@@ -26,7 +26,7 @@ app.use(compression());
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev', { skip: (req) => req.path === '/api/v1/health' }));
-app.use('/api/v1', rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false }));
+app.use('/api/v1', rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false, skip: (req) => ['/api/v1/customer/email-verification/request-otp', '/api/v1/customer/email-verification/verify-otp'].includes(req.originalUrl.split('?')[0]) }));
 
 app.get('/api/v1/health', (req, res) => res.json({ success: true, data: { status: 'ok', service: 'fixingmitra-api' }, timestamp: new Date().toISOString() }));
 app.use('/api/v1/auth', authRoutes);
