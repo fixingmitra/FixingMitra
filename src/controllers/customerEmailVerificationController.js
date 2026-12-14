@@ -19,7 +19,7 @@ function validateEmail(email) {
 }
 
 function assertOwnEmail(email, user) {
-  if (!user.email || email !== user.email.toLowerCase()) {
+  if (!user.email || email !== user.email.trim().toLowerCase()) {
     throw new ApiError(400, 'email must match the email saved on your account', 'EMAIL_MISMATCH');
   }
 }
@@ -52,7 +52,10 @@ exports.verifyEmailOtp = asyncHandler(async (req, res) => {
   const email = validateEmail(body.email);
   assertOwnEmail(email, req.user);
   if (typeof body.otp !== 'string' || !/^\d{6}$/.test(body.otp)) throw new ApiError(400, 'otp must be a 6-digit string', 'VALIDATION_ERROR');
-  if (req.user.isEmailVerified) throw new ApiError(409, 'This email is already verified', 'EMAIL_ALREADY_VERIFIED');
+  if (req.user.isEmailVerified) {
+    success(res, { message: 'Email already verified', email, isEmailVerified: true });
+    return;
+  }
 
   const record = await EmailVerificationOtp.findOne({ user: req.user.id, email, consumedAt: null }).sort({ createdAt: -1 });
   if (!record || record.expiresAt <= new Date()) throw new ApiError(401, 'Email verification code is missing or expired; request a new one', 'OTP_EXPIRED');
@@ -69,13 +72,6 @@ exports.verifyEmailOtp = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Email verification code is invalid', 'INVALID_OTP');
   }
 
-  const consumed = await EmailVerificationOtp.findOneAndUpdate(
-    { _id: record.id, user: req.user.id, email, consumedAt: null, expiresAt: { $gt: new Date() }, attempts: { $lt: MAX_ATTEMPTS } },
-    { $set: { consumedAt: new Date() } },
-    { new: true }
-  );
-  if (!consumed) throw new ApiError(401, 'Email verification code has expired or was already used', 'OTP_EXPIRED');
-
   const user = await User.findOneAndUpdate(
     { _id: req.user.id, email, isEmailVerified: { $ne: true } },
     { $set: { isEmailVerified: true } },
@@ -84,6 +80,17 @@ exports.verifyEmailOtp = asyncHandler(async (req, res) => {
   if (!user) {
     const current = await User.findById(req.user.id);
     if (!current || current.email !== email) throw new ApiError(409, 'The account email changed before verification completed', 'EMAIL_CHANGED');
+    if (!current.isEmailVerified) throw new ApiError(409, 'Email verification could not be saved; please retry', 'VERIFICATION_SAVE_FAILED');
+  }
+
+  const consumed = await EmailVerificationOtp.findOneAndUpdate(
+    { _id: record.id, user: req.user.id, email, consumedAt: null, expiresAt: { $gt: new Date() }, attempts: { $lt: MAX_ATTEMPTS } },
+    { $set: { consumedAt: new Date() } },
+    { new: true }
+  );
+  if (!consumed) {
+    const current = await User.findById(req.user.id);
+    if (!current || current.email !== email || !current.isEmailVerified) throw new ApiError(401, 'Email verification code has expired or was already used', 'OTP_EXPIRED');
   }
   success(res, { message: 'Email verified successfully', email, isEmailVerified: true });
 });
